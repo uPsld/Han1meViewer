@@ -58,6 +58,7 @@ fun ContentLibraryScreen(
     isLoggedIn: Boolean,
     onRequireLogin: () -> Unit,
     onNavigateToVideo: (String) -> Unit,
+    onNavigateToListedVideo: (String, String) -> Unit,
     onNavigateToLocalVideo: (String, String?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -137,6 +138,7 @@ fun ContentLibraryScreen(
                             entry = detailEntry,
                             onBack = closeDetail,
                             onNavigateToVideo = onNavigateToVideo,
+                            onNavigateToListedVideo = onNavigateToListedVideo,
                             onNavigateToLocalVideo = onNavigateToLocalVideo,
                         )
                     }
@@ -254,6 +256,7 @@ private fun ContentLibraryDetailPane(
     entry: ContentLibraryEntry,
     onBack: () -> Unit,
     onNavigateToVideo: (String) -> Unit,
+    onNavigateToListedVideo: (String, String) -> Unit,
     onNavigateToLocalVideo: (String, String?) -> Unit,
 ) {
     when (entry) {
@@ -279,7 +282,7 @@ private fun ContentLibraryDetailPane(
 
         ContentLibraryEntry.DownloadList -> DownloadListScreen(
             onBack = onBack,
-            onVideo = onNavigateToVideo,
+            onVideo = onNavigateToListedVideo,
         )
 
         ContentLibraryEntry.Download -> DownloadRouteScreen(

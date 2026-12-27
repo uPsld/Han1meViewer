@@ -37,7 +37,7 @@ abstract class MiscellanyDatabase : RoomDatabase() {
                     title TEXT NOT NULL, chineseTitle TEXT, sourceUrl TEXT NOT NULL,
                     coverUrl TEXT NOT NULL, author TEXT, description TEXT, tags TEXT NOT NULL,
                     uploadDate TEXT, addedAt TEXT NOT NULL, exportedAt TEXT,
-                    PRIMARY KEY(videoId, version)
+                    PRIMARY KEY(sourceUrl, version)
                 )
                 """.trimIndent()
             )

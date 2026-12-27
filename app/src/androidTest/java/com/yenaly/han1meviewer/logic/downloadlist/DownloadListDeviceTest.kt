@@ -53,11 +53,11 @@ class DownloadListDeviceTest {
                 val second = item.copy(version = "v1")
                 dao.insert(listOf(item, item, second))
                 assertEquals(setOf(item, second), dao.getAll().toSet())
-                dao.setExportedAt("7", "main", item.addedAt, null, "2026-01-02T11:00:00Z")
+                dao.setExportedAt(item.sourceUrl, "main", item.addedAt, null, "2026-01-02T11:00:00Z")
                 dao.insert(listOf(item))
-                dao.delete("7", "main", item.addedAt, null)
-                assertNotNull(dao.observe("7", "main").first()?.exportedAt)
-                assertEquals(second, dao.observe("7", "v1").first())
+                dao.delete(item.sourceUrl, "main", item.addedAt, null)
+                assertNotNull(dao.observe(item.sourceUrl, "main").first()?.exportedAt)
+                assertEquals(second, dao.observe(item.sourceUrl, "v1").first())
             } finally {
                 db.close()
             }

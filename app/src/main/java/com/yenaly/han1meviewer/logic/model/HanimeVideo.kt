@@ -67,6 +67,13 @@ data class HanimeVideo(
     val currentVersion: Version?
         get() = versions.firstOrNull { it.key == currentVersionKey }
 
+    /** 详情页初始化和手动切换使用相同的版本选择逻辑。失效的版本回退到页面当前版本。 */
+    fun withVersion(key: String?): HanimeVideo {
+        if (key == null || key == currentVersionKey) return this
+        val version = versions.firstOrNull { it.key == key } ?: return this
+        return copy(videoUrls = version.videoUrls, currentVersionKey = key)
+    }
+
     val ratingCount: Int?
         get() = if (favTimes != null || unlikesCount != null) {
             (favTimes ?: 0) + (unlikesCount ?: 0)

@@ -101,6 +101,9 @@ fun MainNavHost(
 
     val onBack: () -> Unit = { navigator.goBack() }
     val onNavigateToVideo: (String) -> Unit = { code -> navigator.navigateSafely(VideoRoute(code)) }
+    val onNavigateToListedVideo: (String, String) -> Unit = { code, version ->
+        navigator.navigateSafely(VideoRoute(code, version = version))
+    }
     val onNavigateToLocalVideo: (String, String?) -> Unit =
         { code, uri -> navigator.navigateSafely(VideoRoute(code, uri)) }
 
@@ -135,6 +138,7 @@ fun MainNavHost(
         }
         screen<ContentLibraryRoute> {
             ContentLibraryScreen(
+                onNavigateToListedVideo = onNavigateToListedVideo,
                 isLoggedIn = isLoggedIn,
                 onRequireLogin = onRequireLogin,
                 onNavigateToVideo = onNavigateToVideo,
@@ -237,7 +241,7 @@ fun MainNavHost(
             )
         }
         screen<DownloadListRoute> {
-            DownloadListScreen(onBack = onBack, onVideo = onNavigateToVideo)
+            DownloadListScreen(onBack = onBack, onVideo = onNavigateToListedVideo)
         }
         screen<CreatorCenterRoute> {
             val creatorViewModel: CreatorCenterViewModel = hiltViewModel()

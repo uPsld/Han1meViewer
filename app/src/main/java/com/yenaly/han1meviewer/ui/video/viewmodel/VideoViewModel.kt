@@ -278,7 +278,14 @@ class VideoViewModel @Inject constructor(
     private var loadVideoJob: Job? = null
     private var currentVideoCode: String? = null
 
-    fun getHanimeVideo(videoCode: String, localUri: String? = null) {
+    private var requestedVersion: String? = null
+
+    fun getHanimeVideo(
+        videoCode: String,
+        localUri: String? = null,
+        version: String? = requestedVersion.takeIf { videoCode == currentVideoCode },
+    ) {
+        requestedVersion = version
         // 取消上一次未完成的加载，旧响应晚到也不会覆盖当前视频
         loadVideoJob?.cancel()
         currentVideoCode = videoCode
@@ -331,7 +338,7 @@ class VideoViewModel @Inject constructor(
                     }
 
                     state is PageState.Success -> {
-                        PageState.Success(state.info.withLocalizedLabels())
+                        PageState.Success(state.info.withVersion(version).withLocalizedLabels())
                     }
 
                     else -> state
@@ -355,11 +362,7 @@ class VideoViewModel @Inject constructor(
     fun switchVersion(key: String) {
         val fromKey = _hanimeVideoFlow.value?.currentVersionKey ?: return
         if (fromKey == key) return
-        val switched = _hanimeVideoFlow.updateAndGet { current ->
-            val version = current?.versions?.firstOrNull { it.key == key }
-                ?: return@updateAndGet current
-            current.copy(videoUrls = version.videoUrls, currentVersionKey = key)
-        }
+        val switched = _hanimeVideoFlow.updateAndGet { it?.withVersion(key) }
         if (switched?.currentVersionKey != key) return
         HAnalytics.logEvent(
             FirebaseConstants.EVENT_VIDEO_VERSION_SWITCH,

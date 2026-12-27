@@ -91,7 +91,7 @@ private val selectionSaver = listSaver<Set<String>, String>(
 )
 
 @Composable
-fun DownloadListScreen(onBack: () -> Unit, onVideo: (String) -> Unit) {
+fun DownloadListScreen(onBack: () -> Unit, onVideo: (String, String) -> Unit) {
     val model = viewModel<DownloadListViewModel>()
     val entries by model.items.collectAsStateWithLifecycle()
     val busy by model.busy.collectAsStateWithLifecycle()
@@ -107,15 +107,12 @@ fun DownloadListScreen(onBack: () -> Unit, onVideo: (String) -> Unit) {
     var exported by rememberSaveable { mutableStateOf(false) }
     var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
-    val (pending, saved) = remember(entries) { entries.partition { it.exportedAt == null } }
+    val (pending, saved) = remember(entries) { entries.partition { it.item.exportedAt == null } }
     val tabItems = if (exported) saved else pending
     val visible = remember(tabItems, query) {
-        if (query.isBlank()) return@remember tabItems
         val term = query.trim().toSimplified()
-        tabItems.filter {
-            it.videoId.contains(term, ignoreCase = true) ||
-                it.title.toSimplified().contains(term, ignoreCase = true) ||
-                it.chineseTitle?.toSimplified()?.contains(term, ignoreCase = true) == true
+        tabItems.mapNotNull { row ->
+            if (term.isEmpty() || row.matches(term)) row.item else null
         }
     }
     // 全选、删除和导出只作用于当前标签的可见结果，切换搜索条件时清空选择。
@@ -286,7 +283,7 @@ fun DownloadListScreen(onBack: () -> Unit, onVideo: (String) -> Unit) {
                             item = item,
                             enabled = !busy,
                             checked = checked,
-                            onOpen = if (selecting) null else ({ onVideo(item.videoId) }),
+                            onOpen = if (selecting) null else ({ onVideo(item.videoId, item.version) }),
                             onToggle = {
                                 focus.clearFocus()
                                 selected = if (checked) selected - item.key else selected + item.key

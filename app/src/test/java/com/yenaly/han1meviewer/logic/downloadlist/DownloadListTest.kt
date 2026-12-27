@@ -46,7 +46,7 @@ class DownloadListTest {
 
     @Test
     fun selectedVersionAndMetadataAreCaptured() {
-        assertEquals("42:v1", item.key)
+        assertEquals("v1", item.version)
         assertEquals("特别版", item.versionLabel)
         assertEquals("https://hanime1.me/watch?v=42", item.sourceUrl)
         assertEquals(video.title, item.title)
@@ -64,11 +64,30 @@ class DownloadListTest {
     fun singleVersionUsesMainAndKeysDistinguishBothIdAndVersion() {
         val single = video.copy(versions = emptyList(), currentVersionKey = null)
         val main = DownloadListItem.fromVideo("42", single, addedAt)
-        assertEquals("42:main", main.key)
+        assertEquals("main", main.version)
         assertNull(main.versionLabel)
         assertEquals("main", DownloadListItem.versionKey("  "))
         val other = DownloadListItem.fromVideo("43", video, addedAt)
         assertEquals(3, setOf(main.key, item.key, other.key).size)
+    }
+
+    @Test
+    fun mirrorUrlsShareOneIdentityWithoutLeakingTheMirror() {
+        val mirrored = DownloadListItem.fromVideo("42", video, addedAt, "https://private.example/")
+        val otherSite = DownloadListItem.fromVideo("42", video, addedAt, "https://javchu.com/")
+        assertEquals(item.key, mirrored.key)
+        assertEquals("https://javchu.com/watch?v=42", otherSite.sourceUrl)
+        assertFalse(item.key == otherSite.key)
+    }
+
+    @Test
+    fun openingListEntryRestoresTheSelectedVersionWhenStillAvailable() {
+        val loaded = video.copy(currentVersionKey = "main", videoUrls = linkedMapOf())
+        val restored = loaded.withVersion(item.version)
+        assertEquals("v1", restored.currentVersionKey)
+        assertEquals(links, restored.videoUrls)
+        assertEquals(loaded, loaded.withVersion("obsolete"))
+        assertEquals(loaded, loaded.withVersion(null))
     }
 
     @Test

@@ -2,9 +2,9 @@ package com.yenaly.han1meviewer.ui.library.screen
 
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.FactCheck
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.FactCheck
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.WatchLater
@@ -51,7 +51,7 @@ enum class ContentLibraryEntry(
         descriptionRes = R.string.content_library_download_desc,
     ),
     DownloadList(
-        icon = Icons.Filled.FactCheck,
+        icon = Icons.AutoMirrored.Filled.FactCheck,
         titleRes = R.string.download_list,
         descriptionRes = R.string.content_library_download_list_desc,
     ),

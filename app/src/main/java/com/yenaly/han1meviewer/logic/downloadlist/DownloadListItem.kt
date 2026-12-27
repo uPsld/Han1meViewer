@@ -11,7 +11,7 @@ import java.net.URI
 
 /** Keep the list independent of the phone's download queue and login session. */
 @Serializable
-@Entity(tableName = "download_list", primaryKeys = ["videoId", "version"])
+@Entity(tableName = "download_list", primaryKeys = ["sourceUrl", "version"])
 @TypeConverters(DownloadListTags::class)
 data class DownloadListItem(
     val videoId: String,
@@ -28,21 +28,32 @@ data class DownloadListItem(
     val addedAt: String,
     val exportedAt: String? = null,
 ) {
-    val key: String get() = "$videoId:$version"
+    val key: String get() = "$sourceUrl#$version"
 
     companion object {
         fun versionKey(version: String?): String = version?.takeIf { it.isNotBlank() } ?: "main"
 
-        fun fromVideo(videoId: String, video: HanimeVideo, addedAt: String): DownloadListItem {
+        // Mirrors share an ID space. The app's other built-in catalog has independent IDs.
+        fun watchUrl(videoId: String, baseUrl: String): String {
             require(videoId.isNotEmpty() && videoId.all { it in '0'..'9' })
+            val site = if (baseUrl == HanimeConstants.HANIME_URL[3]) baseUrl
+                else HanimeConstants.ANIME_URL.first()
+            return site + "watch?v=" + videoId
+        }
+
+        fun fromVideo(
+            videoId: String,
+            video: HanimeVideo,
+            addedAt: String,
+            baseUrl: String = HanimeConstants.ANIME_URL.first(),
+        ): DownloadListItem {
             return DownloadListItem(
                 videoId = videoId,
                 version = versionKey(video.currentVersionKey),
                 versionLabel = video.currentVersion?.title,
                 title = video.title,
                 chineseTitle = video.chineseTitle,
-                // The canonical watch URL remains stable across mirror and proxy changes.
-                sourceUrl = HanimeConstants.ANIME_URL.first() + "watch?v=" + videoId,
+                sourceUrl = watchUrl(videoId, baseUrl),
                 coverUrl = video.coverUrl,
                 author = video.artist?.name,
                 description = video.introduction,

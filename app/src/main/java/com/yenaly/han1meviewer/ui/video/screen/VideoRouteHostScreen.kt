@@ -704,7 +704,7 @@ fun VideoRouteHostScreen(
 
     // ---------------- 其它数据流 ----------------
 
-    LaunchedEffect(route.videoCode, route.localUri) {
+    LaunchedEffect(route.videoCode, route.localUri, route.version) {
         checkedQuality = null
         pendingDownloadPrompt = null
         videoTitle = null
@@ -712,7 +712,7 @@ fun VideoRouteHostScreen(
         withContext(Dispatchers.Default) {
             checkBadGuy(activity, R.raw.akarin)
         }
-        viewModel.getHanimeVideo(route.videoCode, route.localUri)
+        viewModel.getHanimeVideo(route.videoCode, route.localUri, route.version)
     }
 
     // 写操作结果统一以 Effect 发出，页面只负责展示

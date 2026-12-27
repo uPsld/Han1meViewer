@@ -97,6 +97,7 @@ data class VideoRoute(
     val autoPlay: Boolean = false,
     val commentId: String? = null,
     val replyId: String? = null,
+    val version: String? = null,
 ) : NavKey
 
 enum class MainDestinationSpec(

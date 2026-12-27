@@ -8,8 +8,8 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface DownloadListDao {
-    @Query("SELECT * FROM download_list WHERE videoId = :videoId AND version = :version")
-    fun observe(videoId: String, version: String): Flow<DownloadListItem?>
+    @Query("SELECT * FROM download_list WHERE sourceUrl = :sourceUrl AND version = :version")
+    fun observe(sourceUrl: String, version: String): Flow<DownloadListItem?>
 
     @Query("SELECT * FROM download_list ORDER BY addedAt DESC, videoId, version")
     fun observeAll(): Flow<List<DownloadListItem>>
@@ -21,10 +21,10 @@ interface DownloadListDao {
     suspend fun insert(items: List<DownloadListItem>)
 
     @Query(
-        """DELETE FROM download_list WHERE videoId = :videoId AND version = :version
+        """DELETE FROM download_list WHERE sourceUrl = :sourceUrl AND version = :version
            AND addedAt = :addedAt AND exportedAt IS :previous"""
     )
-    suspend fun delete(videoId: String, version: String, addedAt: String, previous: String?)
+    suspend fun delete(sourceUrl: String, version: String, addedAt: String, previous: String?)
 
     @Query("DELETE FROM download_list")
     suspend fun deleteAll()
@@ -32,11 +32,11 @@ interface DownloadListDao {
     // A removed and re-added entry must not be marked by an older export.
     @Query(
         """UPDATE download_list SET exportedAt = :exportedAt
-           WHERE videoId = :videoId AND version = :version AND addedAt = :addedAt
+           WHERE sourceUrl = :sourceUrl AND version = :version AND addedAt = :addedAt
              AND exportedAt IS :previous"""
     )
     suspend fun setExportedAt(
-        videoId: String,
+        sourceUrl: String,
         version: String,
         addedAt: String,
         previous: String?,
