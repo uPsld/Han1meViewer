@@ -10,7 +10,7 @@ import com.yenaly.han1meviewer.logic.model.HanimeVideo
 import com.yenaly.han1meviewer.ui.downloadlist.DownloadListViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import org.json.JSONObject
+import org.json.JSONArray
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -50,7 +50,10 @@ class DownloadListDeviceTest {
                 assertEquals("existing", db.hKeyframeDao.findBy("7")?.title)
                 val dao = db.downloadListDao
                 val item = DownloadListItem.fromVideo("7", video, "2026-01-01T10:00:00Z")
-                val second = item.copy(version = "v1")
+                val second = item.copy(
+                    version = "v1", author = "作者", description = "旧记录",
+                    tags = video.tags, uploadDate = "2025-12-31",
+                )
                 dao.insert(listOf(item, item, second))
                 assertEquals(setOf(item, second), dao.getAll().toSet())
                 dao.setExportedAt(item.sourceUrl, "main", item.addedAt, null, "2026-01-02T11:00:00Z")
@@ -69,7 +72,7 @@ class DownloadListDeviceTest {
 
     @Test
     fun cancelledPickerAndSuccessfulReexport() = runBlocking {
-        val id = System.currentTimeMillis().toString()
+        val id = "00" + System.currentTimeMillis()
         val store = DownloadListStore
         val output = File.createTempFile("download-list", ".json", context.cacheDir)
         val uri = FileProvider.getUriForFile(context, context.packageName + ".fileProvider", output)
@@ -83,19 +86,27 @@ class DownloadListDeviceTest {
             assertFalse(model.busy.value)
             assertNull(store.observe(id, null).first()?.exportedAt)
 
-            store.export(listOf(pending), uri)
+            store.add(id, video.copy(currentVersionKey = "v1"))
+            val alternate = checkNotNull(store.observe(id, "v1").first())
+            assertEquals(1, store.export(listOf(pending, alternate), uri))
             val exported = checkNotNull(store.observe(id, null).first())
             assertNotNull(exported.exportedAt)
-            val json = JSONObject(output.readText())
-            assertEquals(id, json.getJSONArray("items").getJSONObject(0).getString("videoId"))
-            assertEquals(exported.exportedAt, json.getString("exportedAt"))
+            assertEquals(exported.exportedAt, store.observe(id, "v1").first()?.exportedAt)
+            val rows = JSONArray(output.readText())
+            assertEquals(1, rows.length())
+            val row = rows.getJSONObject(0)
+            assertEquals(3, row.length())
+            assertEquals(video.title, row.get("fileName"))
+            assertEquals(pending.sourceUrl, row.get("sourceUrl"))
+            assertEquals(id, row.get("videoId"))
 
             store.requeue(listOf(exported))
             assertEquals(pending, store.observe(id, null).first())
-            store.export(listOf(pending), uri)
+            assertEquals(1, store.export(listOf(pending), uri))
             assertNotNull(store.observe(id, null).first()?.exportedAt)
         } finally {
             store.observe(id, null).first()?.let { store.remove(listOf(it)) }
+            store.observe(id, "v1").first()?.let { store.remove(listOf(it)) }
             output.delete()
         }
         assertNull(store.observe(id, null).first())

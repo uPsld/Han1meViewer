@@ -69,8 +69,8 @@ class DownloadListViewModel : ViewModel() {
             return
         }
         launchWrite {
-            DownloadListStore.export(snapshot, uri)
-            messages.send(DownloadListEvent.Saved(uri, snapshot.size))
+            val count = DownloadListStore.export(snapshot, uri)
+            messages.send(DownloadListEvent.Saved(uri, count))
         }
     }
 

@@ -6,7 +6,6 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
@@ -45,17 +44,17 @@ class DownloadListTest {
     private val item = DownloadListItem.fromVideo("42", video, addedAt)
 
     @Test
-    fun selectedVersionAndMetadataAreCaptured() {
+    fun newItemsKeepLocalDisplayFieldsAndLeaveLegacyMetadataEmpty() {
         assertEquals("v1", item.version)
         assertEquals("特别版", item.versionLabel)
         assertEquals("https://hanime1.me/watch?v=42", item.sourceUrl)
         assertEquals(video.title, item.title)
         assertEquals(video.chineseTitle, item.chineseTitle)
         assertEquals(video.coverUrl, item.coverUrl)
-        assertEquals("作者", item.author)
-        assertEquals(video.introduction, item.description)
-        assertEquals(video.tags, item.tags)
-        assertEquals("2025-12-31", item.uploadDate)
+        assertNull(item.author)
+        assertNull(item.description)
+        assertTrue(item.tags.isEmpty())
+        assertNull(item.uploadDate)
         assertEquals(addedAt, item.addedAt)
         assertNull(item.exportedAt)
     }
@@ -100,18 +99,34 @@ class DownloadListTest {
     }
 
     @Test
-    fun exportDropsCredentialsAndNonWebCoverUrls() {
-        for (url in listOf("https://user:pass@example.org/a.jpg", "file:///private/a.jpg", "bad url")) {
-            assertEquals("", item.copy(coverUrl = url).forExport().coverUrl)
-        }
+    fun legacyRecordsExportOnlyThreeStringFieldsAndKeepLeadingZeros() = runBlocking {
+        val legacy = DownloadListItem.fromVideo("0042", video, addedAt).copy(
+            author = "作者",
+            description = video.introduction,
+            tags = video.tags,
+            uploadDate = "2025-12-31",
+            exportedAt = "2026-01-01T12:00:00Z",
+        )
+        val output = ByteArrayOutputStream()
+        val count = exportDownloadList(listOf(legacy), exportedAt, { output }) { _, _ -> }
+        assertEquals(1, count)
+        val rows = Json.parseToJsonElement(output.toString("UTF-8")).jsonArray
+        assertEquals(1, rows.size)
+        val row = rows.single().jsonObject
+        assertEquals(setOf("fileName", "sourceUrl", "videoId"), row.keys)
+        assertEquals(JsonPrimitive(video.title), row["fileName"])
+        assertEquals(JsonPrimitive("https://hanime1.me/watch?v=0042"), row["sourceUrl"])
+        assertEquals(JsonPrimitive("0042"), row["videoId"])
     }
 
     @Test
-    fun batchExportPreservesUnicodeAndOnlyMarksOriginalRowsAfterClosing() = runBlocking {
-        val items = listOf(
-            item.copy(exportedAt = "2026-01-01T12:00:00Z"),
-            DownloadListItem.fromVideo("42", video.copy(currentVersionKey = "main"), addedAt),
-        )
+    fun batchExportKeepsFirstOccurrenceOrderAndMarksEverySelectedVersionAfterClosing() = runBlocking {
+        val first = item.copy(exportedAt = "2026-01-01T12:00:00Z")
+        val next = DownloadListItem.fromVideo("7", video, addedAt)
+        val duplicate = DownloadListItem.fromVideo("42", video.copy(currentVersionKey = "main"), addedAt)
+        val renamed = item.copy(version = "v2", title = "星空 特别版")
+        val otherSite = DownloadListItem.fromVideo("42", video, addedAt, "https://javchu.com/")
+        val items = listOf(first, next, duplicate, renamed, otherSite)
         val output = object : ByteArrayOutputStream() {
             var closed = false
             override fun close() {
@@ -120,7 +135,7 @@ class DownloadListTest {
             }
         }
         var callbacks = 0
-        exportDownloadList(items, exportedAt, { output }) { saved, time ->
+        val count = exportDownloadList(items, exportedAt, { output }) { saved, time ->
             assertTrue(output.closed)
             assertEquals(items, saved)
             assertEquals(exportedAt, time)
@@ -128,23 +143,16 @@ class DownloadListTest {
         }
         assertEquals(1, callbacks)
 
-        val json = output.toString("UTF-8")
-        val document = Json.parseToJsonElement(json).jsonObject
-        assertEquals(setOf("schemaVersion", "exportedAt", "items"), document.keys)
-        assertEquals(JsonPrimitive(1), document["schemaVersion"])
-        assertEquals(JsonPrimitive(exportedAt), document["exportedAt"])
-        val rows = document.getValue("items").jsonArray
-        assertEquals(items.size, rows.size)
+        val expected = listOf(first, next, renamed, otherSite)
+        assertEquals(expected.size, count)
+        val rows = Json.parseToJsonElement(output.toString("UTF-8")).jsonArray
+        assertEquals(expected.size, rows.size)
         rows.forEachIndexed { index, row ->
-            assertFalse("exportedAt" in row.jsonObject)
-            val expected = items[index].copy(
-                coverUrl = "https://covers.example/1.jpg",
-                exportedAt = null,
-            )
-            assertEquals(expected, Json.decodeFromJsonElement<DownloadListItem>(row))
-        }
-        for (secret in listOf("media.example", "cover-secret", "csrf-secret", "private-account")) {
-            assertFalse(json.contains(secret))
+            val entry = expected[index]
+            assertEquals(setOf("fileName", "sourceUrl", "videoId"), row.jsonObject.keys)
+            assertEquals(JsonPrimitive(entry.title), row.jsonObject["fileName"])
+            assertEquals(JsonPrimitive(entry.sourceUrl), row.jsonObject["sourceUrl"])
+            assertEquals(JsonPrimitive(entry.videoId), row.jsonObject["videoId"])
         }
     }
 

@@ -7,7 +7,6 @@ import com.yenaly.han1meviewer.constant.HanimeConstants
 import com.yenaly.han1meviewer.logic.model.HanimeVideo
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import java.net.URI
 
 /** Keep the list independent of the phone's download queue and login session. */
 @Serializable
@@ -55,24 +54,14 @@ data class DownloadListItem(
                 chineseTitle = video.chineseTitle,
                 sourceUrl = watchUrl(videoId, baseUrl),
                 coverUrl = video.coverUrl,
-                author = video.artist?.name,
-                description = video.introduction,
-                tags = video.tags,
-                uploadDate = video.uploadTime?.toString(),
+                // Retain the existing Room schema and old backups without collecting extra details.
+                author = null,
+                description = null,
+                tags = emptyList(),
+                uploadDate = null,
                 addedAt = addedAt,
             )
         }
-    }
-
-    /** Signed thumbnail parameters are only useful on the phone. Never forward them. */
-    internal fun forExport(): DownloadListItem {
-        val cover = runCatching { URI(coverUrl) }.getOrNull()
-        val publicCover = if (cover?.host != null && cover.userInfo == null &&
-            (cover.scheme == "https" || cover.scheme == "http")
-        ) {
-            coverUrl.substringBefore('?').substringBefore('#')
-        } else ""
-        return copy(coverUrl = publicCover, exportedAt = null)
     }
 }
 

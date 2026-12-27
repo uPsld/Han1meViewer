@@ -6,11 +6,12 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.encodeToStream
 import java.io.OutputStream
 
+/** Keep the exchange format independent of the Room entity and full app backup. */
 @Serializable
-private data class DownloadListExport(
-    val schemaVersion: Int,
-    val exportedAt: String,
-    val items: List<DownloadListItem>,
+private data class DownloadListExportEntry(
+    val fileName: String,
+    val sourceUrl: String,
+    val videoId: String,
 )
 
 /** Only mark the selected snapshot after the provider has accepted and closed the entire file. */
@@ -20,9 +21,13 @@ internal suspend fun exportDownloadList(
     exportedAt: String,
     open: () -> OutputStream?,
     onSaved: suspend (List<DownloadListItem>, String) -> Unit,
-) {
+): Int {
     require(items.isNotEmpty())
-    val document = DownloadListExport(1, exportedAt, items.map { it.forExport() })
-    checkNotNull(open()).buffered().use { Json.encodeToStream(document, it) }
+    // Two selected versions can describe the same file once version metadata is omitted.
+    val entries = items.map {
+        DownloadListExportEntry(fileName = it.title, sourceUrl = it.sourceUrl, videoId = it.videoId)
+    }.distinct()
+    checkNotNull(open()).buffered().use { Json.encodeToStream(entries, it) }
     onSaved(items, exportedAt)
+    return entries.size
 }
