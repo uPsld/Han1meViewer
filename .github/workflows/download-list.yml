@@ -1,0 +1,40 @@
+name: Download list APK
+
+on:
+  push:
+    branches: [feature/download-list]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: download-list-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  debug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: Use the repository's debug Firebase configuration
+        run: cp .github/google-services.placeholder.json app/google-services.json
+      - name: Run unit tests and assemble debug APK
+        run: bash gradlew --stacktrace :app:testDebugUnitTest :app:assembleDebug
+      - name: Upload debug APK
+        if: hashFiles('app/src/main/java/**/DownloadListScreen.kt') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: Han1meViewer-download-list-${{ github.run_number }}
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          compression-level: 0
