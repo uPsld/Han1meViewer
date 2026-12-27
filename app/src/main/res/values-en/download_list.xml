@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="download_list">Download list</string>
+    <string name="download_list_pending">Pending (%1$d)</string>
+    <string name="download_list_exported">Exported (%1$d)</string>
+    <string name="download_list_selected">Selected (%1$d)</string>
+    <string name="download_list_requeue">Move to pending</string>
+    <string name="download_list_export_again">Export again (%1$d)</string>
+    <string name="download_list_export_selection">Export selected (%1$d)</string>
+    <string name="download_list_export_all">Export all (%1$d)</string>
+    <string name="download_list_export_matches">Export results (%1$d)</string>
+    <string name="download_list_search">Search by title or video ID</string>
+    <string name="download_list_clear_query">Clear search</string>
+    <string name="download_list_no_matches">No matching videos</string>
+    <string name="download_list_empty_exported">Items you export will appear here. You can export them again at any time.</string>
+    <string name="download_list_empty_pending">Tap Download list on a video page to add it here.</string>
+    <string name="download_list_delete">Remove from list (%1$d)?</string>
+    <string name="download_list_delete_hint">Only these list entries will be removed. Previously exported files will be kept.</string>
+    <string name="download_list_added_on">Added %1$s</string>
+    <string name="download_list_exported_on">Exported %1$s</string>
+    <string name="download_list_saved">Saved to JSON (%1$d)</string>
+    <string name="download_list_error">Could not process the download list. Please try again.</string>
+    <string name="download_list_picker_error">Could not open the file picker.</string>
+    <string name="download_list_share_error">List saved. Could not open the share sheet.</string>
+</resources>

@@ -200,6 +200,7 @@ fun VideoIntroductionScreen(
     onPlaylistScrollChange: (Int) -> Unit,
     onIntroductionScrollChange: (Int, Int) -> Unit,
     onIntroductionLinkClick: (String) -> Unit,
+    downloadListAction: @Composable () -> Unit = {},
     downloadGroups: List<DownloadGroupEntity> = emptyList(),
     /**
      * 同系列已使用的分组 id，作为自动分组的推荐项
@@ -260,6 +261,7 @@ fun VideoIntroductionScreen(
                 onPlaylistScrollChange = onPlaylistScrollChange,
                 onIntroductionScrollChange = onIntroductionScrollChange,
                 onIntroductionLinkClick = onIntroductionLinkClick,
+                downloadListAction = downloadListAction,
                 downloadGroups = downloadGroups,
                 recommendedGroupId = recommendedGroupId,
                 downloadAutoGroup = downloadAutoGroup,
@@ -326,6 +328,7 @@ private fun VideoIntroductionContent(
     onPlaylistScrollChange: (Int) -> Unit,
     onIntroductionScrollChange: (Int, Int) -> Unit,
     onIntroductionLinkClick: (String) -> Unit,
+    downloadListAction: @Composable () -> Unit,
     downloadGroups: List<DownloadGroupEntity>,
     recommendedGroupId: Int?,
     downloadAutoGroup: Boolean,
@@ -489,6 +492,7 @@ private fun VideoIntroductionContent(
                     onQuickCheckIn = { dialog = IntroDialog.QuickCheckIn },
                     onOpenOriginalComic = onOpenOriginalComic,
                     onToggleFavorite = onToggleFavorite,
+                    downloadListAction = downloadListAction,
                     onManageMyList = { dialog = IntroDialog.MyList },
                     onDownload = { dialog = IntroDialog.DownloadQuality },
                     onShare = onShare,
@@ -1477,6 +1481,7 @@ private fun ActionSection(
     onOpenOriginalComic: (() -> Unit)?,
     onToggleFavorite: () -> Unit,
     onManageMyList: () -> Unit,
+    downloadListAction: @Composable () -> Unit,
     onDownload: () -> Unit,
     onShare: () -> Unit,
     onCopyShareText: () -> Unit,
@@ -1507,6 +1512,7 @@ private fun ActionSection(
             label = if (isFav) stringResource(R.string.liked) else stringResource(R.string.add_to_fav),
             onClick = onToggleFavorite,
         )
+        downloadListAction()
         VideoActionButton(
             iconRes = R.drawable.baseline_format_list_bulleted_24,
             label = stringResource(R.string.add_to_playlist),
@@ -1537,19 +1543,25 @@ private fun ActionSection(
 }
 
 @Composable
-private fun VideoActionButton(
+internal fun VideoActionButton(
     iconRes: Int,
     label: String,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null,
+    highlighted: Boolean = false,
+    enabled: Boolean = true,
 ) {
     Column(
         modifier = Modifier
             .widthIn(min = 76.dp)
             .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+            .background(if (highlighted) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
             .combinedClickable(
+                enabled = enabled,
                 onClick = onClick,
                 onLongClick = onLongClick,
+                onLongClickLabel = onLongClickLabel,
             )
             .padding(horizontal = 10.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1558,12 +1570,12 @@ private fun VideoActionButton(
         Icon(
             painter = painterResource(iconRes),
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
+            tint = if (highlighted) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary,
         )
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = if (highlighted) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
         )
     }

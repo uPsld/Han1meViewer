@@ -42,6 +42,9 @@ object YearInReviewRoute : NavKey
 object DownloadRoute : NavKey
 
 @Serializable
+object DownloadListRoute : NavKey
+
+@Serializable
 object CreatorCenterRoute : NavKey
 
 @Serializable
@@ -154,6 +157,11 @@ enum class MainDestinationSpec(
     Download(
         topLevelDestination = MainTopLevelDestination.ContentLibrary,
         routeClass = DownloadRoute::class,
+        showNavigationSuite = false,
+    ),
+    DownloadList(
+        topLevelDestination = MainTopLevelDestination.ContentLibrary,
+        routeClass = DownloadListRoute::class,
         showNavigationSuite = false,
     ),
     CreatorCenter(

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="download_list_action_added">已加入</string>
+    <string name="download_list_action_exported">已导出</string>
+    <string name="download_list_action_open">打开下载清单</string>
+    <string name="download_list_action_requeue">移回待导出</string>
+    <string name="download_list_action_requeue_prompt">此影片已导出。要将它加入下次导出的清单吗？</string>
+    <string name="download_list_action_added_hint">已加入下载清单，长按按钮可查看清单</string>
+    <string name="download_list_action_requeued">已移回待导出</string>
+    <string name="download_list_action_removed">已从下载清单移除</string>
+    <string name="download_list_action_failed">无法更新下载清单，请重试</string>
+</resources>

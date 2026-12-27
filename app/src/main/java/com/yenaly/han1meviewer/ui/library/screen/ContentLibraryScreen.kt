@@ -39,6 +39,7 @@ import com.yenaly.han1meviewer.ui.component.settings.ExpressiveEntryCard
 import com.yenaly.han1meviewer.ui.component.appbar.HanimeScaffold
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyVerticalGrid
 import com.yenaly.han1meviewer.ui.download.DownloadRouteScreen
+import com.yenaly.han1meviewer.ui.downloadlist.DownloadListScreen
 import com.yenaly.han1meviewer.ui.library.FavVideoRouteScreen
 import com.yenaly.han1meviewer.ui.playlist.MyPlaylistRouteScreen
 import com.yenaly.han1meviewer.ui.library.WatchHistoryRouteScreen
@@ -274,6 +275,11 @@ private fun ContentLibraryDetailPane(
         ContentLibraryEntry.History -> WatchHistoryRouteScreen(
             onBack = onBack,
             onNavigateToVideo = onNavigateToVideo,
+        )
+
+        ContentLibraryEntry.DownloadList -> DownloadListScreen(
+            onBack = onBack,
+            onVideo = onNavigateToVideo,
         )
 
         ContentLibraryEntry.Download -> DownloadRouteScreen(

@@ -13,6 +13,8 @@ import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -34,6 +36,7 @@ import com.yenaly.han1meviewer.ui.comment.screen.CommentScreen
 import com.yenaly.han1meviewer.ui.comment.viewmodel.CommentViewModel
 import com.yenaly.han1meviewer.ui.component.content.EmptyContent
 import com.yenaly.han1meviewer.ui.component.content.LoadingContent
+import com.yenaly.han1meviewer.ui.component.dialog.ConfirmDialog
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.component.layout.BottomSheetHandler
 import com.yenaly.han1meviewer.ui.component.list.forwardPlaceholderScroll
@@ -57,6 +60,7 @@ fun RenderVideoIntroductionContent(
     onToggleFavorite: (HanimeVideo) -> Unit,
     onRateVideo: (HanimeVideo, Boolean) -> Unit,
     onManageMyList: (HanimeVideo.MyList?, List<Boolean>) -> Unit,
+    onOpenDownloadList: () -> Unit,
     onQuickCheckIn: (CheckInRecordEntity) -> Unit,
     onPrepareDownload: (String, HanimeVideo?) -> Unit,
     onConfirmDownloadPrompt: (HanimeVideo?, String?) -> Unit,
@@ -106,6 +110,16 @@ fun RenderVideoIntroductionContent(
             },
             onManageMyList = { _, selectedStates ->
                 onManageMyList(video?.myList, selectedStates)
+            },
+            downloadListAction = {
+                if (!fromDownload && videoState is PageState.Success && video != null &&
+                    videoCode.isNotEmpty() && videoCode.all { it in '0'..'9' }
+                ) {
+                    // 切换版本时丢弃旧版本的观察结果及确认框。
+                    key(videoCode, video.currentVersionKey) {
+                        DownloadListAction(videoCode, video.currentVersionKey, viewModel, onOpenDownloadList)
+                    }
+                }
             },
             onQuickCheckIn = onQuickCheckIn,
             onPrepareDownload = { quality ->
@@ -159,6 +173,63 @@ fun RenderVideoIntroductionContent(
             onGroupNameTraditionalChange = viewModel::setGroupNameTraditional,
             onAutoPlayNextChange = viewModel::setAutoPlayNext,
             onReverseSeriesOrderChange = viewModel::setReverseSeriesOrder,
+        )
+    }
+}
+
+@Composable
+private fun DownloadListAction(
+    videoCode: String,
+    version: String?,
+    viewModel: VideoViewModel,
+    onOpenList: () -> Unit,
+) {
+    var retry by remember { mutableIntStateOf(0) }
+    val state by remember(viewModel, videoCode, version, retry) {
+        viewModel.observeDownloadListItem(videoCode, version)
+    }.collectAsStateWithLifecycle(initialValue = PageState.Loading)
+    val item = (state as? PageState.Success)?.info
+    val exported = item?.exportedAt != null
+    var confirmRequeue by remember(item) { mutableStateOf(false) }
+
+    VideoActionButton(
+        iconRes = when {
+            exported -> R.drawable.baseline_export_24
+            item != null -> R.drawable.ic_download_list_added_24
+            else -> R.drawable.ic_download_list_add_24
+        },
+        label = stringResource(
+            when {
+                state is PageState.Error -> R.string.load_failed_retry
+                exported -> R.string.download_list_action_exported
+                item != null -> R.string.download_list_action_added
+                else -> R.string.download_list
+            },
+        ),
+        enabled = state is PageState.Success || state is PageState.Error,
+        highlighted = item != null,
+        onClick = {
+            when {
+                state is PageState.Error -> retry++
+                exported -> confirmRequeue = true
+                else -> viewModel.toggleDownloadListItem(videoCode, version, item)
+            }
+        },
+        onLongClick = onOpenList,
+        onLongClickLabel = stringResource(R.string.download_list_action_open),
+    )
+    if (confirmRequeue && exported) {
+        ConfirmDialog(
+            visible = true,
+            title = stringResource(R.string.download_list_action_requeue),
+            message = stringResource(R.string.download_list_action_requeue_prompt),
+            confirmText = stringResource(R.string.confirm),
+            dismissText = stringResource(R.string.cancel),
+            onConfirm = {
+                confirmRequeue = false
+                viewModel.toggleDownloadListItem(videoCode, version, item)
+            },
+            onDismiss = { confirmRequeue = false },
         )
     }
 }

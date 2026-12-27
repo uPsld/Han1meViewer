@@ -8,6 +8,7 @@ import com.yenaly.han1meviewer.logic.dao.CheckInRecordDatabase
 import com.yenaly.han1meviewer.logic.dao.DownloadDatabase
 import com.yenaly.han1meviewer.logic.dao.HistoryDatabase
 import com.yenaly.han1meviewer.logic.dao.MiscellanyDatabase
+import com.yenaly.han1meviewer.logic.downloadlist.DownloadListItem
 import com.yenaly.han1meviewer.logic.entity.CheckInRecordEntity
 import com.yenaly.han1meviewer.logic.entity.HKeyframeEntity
 import com.yenaly.han1meviewer.logic.entity.SideDishEntity
@@ -50,6 +51,7 @@ object BackupManager {
         /** v1 格式的设置键值表，只用于导入旧文件。 */
         val settings: Map<String, PreferenceValue>? = null,
         val hKeyframes: List<HKeyframeEntity>? = null,
+        val downloadList: List<DownloadListItem>? = null,
         val checkInRecords: List<CheckInRecordEntity>? = null,
         val sideDishes: List<SideDishEntity>? = null,
         val watchHistories: List<WatchHistoryEntity>? = null,
@@ -105,11 +107,17 @@ object BackupManager {
             json.decodeFromString<BackupData>(inputStream.bufferedReader().readText())
         } ?: error("Unable to open backup file")
 
-        backup.hKeyframes?.let { hKeyframes ->
+        if (backup.hKeyframes != null || backup.downloadList != null) {
             val db = MiscellanyDatabase.instance
             db.withTransaction {
-                db.hKeyframeDao.deleteAll()
-                db.hKeyframeDao.insertAll(hKeyframes)
+                backup.hKeyframes?.let { hKeyframes ->
+                    db.hKeyframeDao.deleteAll()
+                    db.hKeyframeDao.insertAll(hKeyframes)
+                }
+                backup.downloadList?.let { items ->
+                    db.downloadListDao.deleteAll()
+                    db.downloadListDao.insert(items)
+                }
             }
         }
 
@@ -188,6 +196,7 @@ object BackupManager {
             appSettings = AppDataStore.settings.snapshot,
             session = AppDataStore.session.snapshot,
             hKeyframes = MiscellanyDatabase.instance.hKeyframeDao.getAll(),
+            downloadList = MiscellanyDatabase.instance.downloadListDao.getAll(),
             checkInRecords = CheckInRecordDatabase.getDatabase(context).checkInDao().getAllRecords(),
             sideDishes = CheckInRecordDatabase.getDatabase(context).sideDishDao().getAll(),
             watchHistories = HistoryDatabase.instance.watchHistory.getAll(),

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="download_list">下载清单</string>
+    <string name="download_list_pending">待导出 (%1$d)</string>
+    <string name="download_list_exported">已导出 (%1$d)</string>
+    <string name="download_list_selected">已选 %1$d 项</string>
+    <string name="download_list_requeue">移回待导出</string>
+    <string name="download_list_export_again">重新导出 (%1$d)</string>
+    <string name="download_list_export_selection">导出所选 (%1$d)</string>
+    <string name="download_list_export_all">全部导出 (%1$d)</string>
+    <string name="download_list_export_matches">导出搜索结果 (%1$d)</string>
+    <string name="download_list_search">搜索片名或视频编号</string>
+    <string name="download_list_clear_query">清空搜索词</string>
+    <string name="download_list_no_matches">没有匹配的视频</string>
+    <string name="download_list_empty_exported">已导出的记录会保留在这里，可再次导出</string>
+    <string name="download_list_empty_pending">在视频详情页点击“下载清单”即可添加视频</string>
+    <string name="download_list_delete">从清单移除 %1$d 项？</string>
+    <string name="download_list_delete_hint">只移除手机上的清单记录，已导出的文件不受影响。</string>
+    <string name="download_list_added_on">%1$s 加入</string>
+    <string name="download_list_exported_on">%1$s 导出</string>
+    <string name="download_list_saved">已将 %1$d 项保存为 JSON</string>
+    <string name="download_list_error">处理下载清单失败，请重试</string>
+    <string name="download_list_picker_error">无法打开文件选择器</string>
+    <string name="download_list_share_error">清单已保存，无法打开分享菜单</string>
+</resources>

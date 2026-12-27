@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="download_list">下載清單</string>
+    <string name="download_list_pending">待匯出 (%1$d)</string>
+    <string name="download_list_exported">已匯出 (%1$d)</string>
+    <string name="download_list_selected">已選取 %1$d 項</string>
+    <string name="download_list_requeue">移回待匯出</string>
+    <string name="download_list_export_again">重新匯出 (%1$d)</string>
+    <string name="download_list_export_selection">匯出所選項目 (%1$d)</string>
+    <string name="download_list_export_all">全部匯出 (%1$d)</string>
+    <string name="download_list_export_matches">匯出搜尋結果 (%1$d)</string>
+    <string name="download_list_search">搜尋片名或影片編號</string>
+    <string name="download_list_clear_query">清除搜尋文字</string>
+    <string name="download_list_no_matches">找不到符合的影片</string>
+    <string name="download_list_empty_exported">匯出後的影片會保留在這裡，可再次匯出</string>
+    <string name="download_list_empty_pending">在影片詳情頁點選「下載清單」即可加入影片</string>
+    <string name="download_list_delete">從清單移除 %1$d 項？</string>
+    <string name="download_list_delete_hint">只會移除手機上的清單紀錄，已匯出的檔案不受影響。</string>
+    <string name="download_list_added_on">%1$s 加入</string>
+    <string name="download_list_exported_on">%1$s 匯出</string>
+    <string name="download_list_saved">已將 %1$d 項儲存為 JSON</string>
+    <string name="download_list_error">無法處理下載清單，請重試</string>
+    <string name="download_list_picker_error">無法開啟檔案選擇器</string>
+    <string name="download_list_share_error">清單已儲存，無法開啟分享選單</string>
+</resources>

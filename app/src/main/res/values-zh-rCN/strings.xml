@@ -135,6 +135,7 @@
     <string name="content_library_watch_later_desc">稍后观看</string>
     <string name="content_library_playlist_desc">自定义播放列表</string>
     <string name="content_library_history_desc">观看记录</string>
+    <string name="content_library_download_list_desc">记录视频，导出清单到电脑</string>
     <string name="content_library_download_desc">离线下载</string>
     <string name="content_library_pane_subtitle">收藏、记录与离线内容</string>
     <string name="watch_later">稍后观看</string>

@@ -138,6 +138,7 @@
     <string name="content_library_watch_later_desc">稍後觀看</string>
     <string name="content_library_playlist_desc">自訂播放清單</string>
     <string name="content_library_history_desc">觀看紀錄</string>
+    <string name="content_library_download_list_desc">記錄影片，匯出清單到電腦</string>
     <string name="content_library_download_desc">離線下載</string>
     <string name="content_library_pane_subtitle">收藏、紀錄與離線內容</string>
     <string name="watch_later">稍後觀看</string>

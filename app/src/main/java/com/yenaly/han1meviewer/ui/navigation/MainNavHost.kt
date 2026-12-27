@@ -38,6 +38,7 @@ import com.yenaly.han1meviewer.ui.comment.history.UserCommentHistoryRouteScreen
 import com.yenaly.han1meviewer.ui.creatorcenter.screen.CreatorCenterScreen
 import com.yenaly.han1meviewer.ui.creatorcenter.viewmodel.CreatorCenterViewModel
 import com.yenaly.han1meviewer.ui.download.DownloadRouteScreen
+import com.yenaly.han1meviewer.ui.downloadlist.DownloadListScreen
 import com.yenaly.han1meviewer.ui.getchu.GetchuPreviewDetailRouteScreen
 import com.yenaly.han1meviewer.ui.getchu.GetchuPreviewRouteScreen
 import com.yenaly.han1meviewer.ui.home.HomeRouteScreen
@@ -234,6 +235,9 @@ fun MainNavHost(
                 onNavigateToVideo = onNavigateToVideo,
                 onNavigateToLocalVideo = onNavigateToLocalVideo,
             )
+        }
+        screen<DownloadListRoute> {
+            DownloadListScreen(onBack = onBack, onVideo = onNavigateToVideo)
         }
         screen<CreatorCenterRoute> {
             val creatorViewModel: CreatorCenterViewModel = hiltViewModel()

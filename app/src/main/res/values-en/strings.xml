@@ -136,6 +136,7 @@
     <string name="content_library_watch_later_desc">Watch later</string>
     <string name="content_library_playlist_desc">Custom playlists</string>
     <string name="content_library_history_desc">Watch history</string>
+    <string name="content_library_download_list_desc">Save videos to a list and export it to your computer</string>
     <string name="content_library_download_desc">Offline downloads</string>
     <string name="content_library_pane_subtitle">Saved, history and offline content</string>
     <string name="watch_later">Watch Later</string>

@@ -115,6 +115,7 @@ import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.component.feedback.UiEffectHost
 import com.yenaly.han1meviewer.ui.component.filter.BlockedVideoDetailOverlay
 import com.yenaly.han1meviewer.ui.component.filter.rememberContentFilter
+import com.yenaly.han1meviewer.ui.navigation.DownloadListRoute
 import com.yenaly.han1meviewer.ui.navigation.VideoRoute
 import com.yenaly.han1meviewer.ui.player.HanimePlayerController
 import com.yenaly.han1meviewer.ui.player.PlayerState
@@ -1350,6 +1351,7 @@ private fun VideoTabsHost(
             onToggleFavorite = actions::toggleFavorite,
             onRateVideo = actions::rateVideo,
             onManageMyList = actions::updateMyListSelection,
+            onOpenDownloadList = { activity.navigator.navigateSafely(DownloadListRoute) },
             onQuickCheckIn = { record -> viewModel.quickCheckIn(videoCode, record) },
             onPrepareDownload = { quality, video ->
                 onCheckedQualityChange(quality)

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="download_list_action_added">追加済み</string>
+    <string name="download_list_action_exported">出力済み</string>
+    <string name="download_list_action_open">ダウンロードリストを開く</string>
+    <string name="download_list_action_requeue">未出力に戻す</string>
+    <string name="download_list_action_requeue_prompt">この動画は出力済みです。次回の出力に含めますか？</string>
+    <string name="download_list_action_added_hint">ダウンロードリストに追加しました。ボタンの長押しでリストを開けます。</string>
+    <string name="download_list_action_requeued">未出力に戻しました</string>
+    <string name="download_list_action_removed">ダウンロードリストから削除しました</string>
+    <string name="download_list_action_failed">ダウンロードリストを更新できませんでした。もう一度お試しください。</string>
+</resources>

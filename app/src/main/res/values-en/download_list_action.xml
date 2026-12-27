@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="download_list_action_added">Added</string>
+    <string name="download_list_action_exported">Exported</string>
+    <string name="download_list_action_open">Open download list</string>
+    <string name="download_list_action_requeue">Move back to pending</string>
+    <string name="download_list_action_requeue_prompt">This video has already been exported. Include it in your next export?</string>
+    <string name="download_list_action_added_hint">Added to the download list. Press and hold the button to open the list.</string>
+    <string name="download_list_action_requeued">Moved back to pending</string>
+    <string name="download_list_action_removed">Removed from the download list</string>
+    <string name="download_list_action_failed">Could not update the download list. Try again.</string>
+</resources>

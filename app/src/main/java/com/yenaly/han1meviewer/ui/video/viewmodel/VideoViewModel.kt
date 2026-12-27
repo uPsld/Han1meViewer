@@ -11,6 +11,8 @@ import com.yenaly.han1meviewer.constant.FirebaseConstants
 import com.yenaly.han1meviewer.logic.DatabaseRepo
 import com.yenaly.han1meviewer.logic.NetworkRepo
 import com.yenaly.han1meviewer.logic.cache.HCacheManager
+import com.yenaly.han1meviewer.logic.downloadlist.DownloadListItem
+import com.yenaly.han1meviewer.logic.downloadlist.DownloadListStore
 import com.yenaly.han1meviewer.logic.entity.CheckInRecordEntity
 import com.yenaly.han1meviewer.logic.entity.HKeyframeEntity
 import com.yenaly.han1meviewer.logic.entity.WatchHistoryEntity
@@ -22,10 +24,13 @@ import com.yenaly.han1meviewer.logic.session.AppSession
 import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.viewmodel.UiEffect
+import com.yenaly.han1meviewer.ui.viewmodel.emitFailure
+import com.yenaly.han1meviewer.ui.viewmodel.emitSuccess
 import com.yenaly.han1meviewer.util.text.TagLocalizer
 import com.yenaly.han1meviewer.util.analytics.HAnalytics
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -485,6 +490,43 @@ class VideoViewModel @Inject constructor(
     /** 已下载的同影片实体（用于"重下载 / 覆盖确认"），没有则为 null。 */
     suspend fun findDownloadedHanime(videoCode: String): HanimeDownloadEntity? =
         withContext(Dispatchers.IO) { DatabaseRepo.HanimeDownload.find(videoCode) }
+
+    internal fun observeDownloadListItem(videoCode: String, version: String?): Flow<PageState<DownloadListItem?>> =
+        DownloadListStore.observe(videoCode, version)
+            .map<DownloadListItem?, PageState<DownloadListItem?>> { PageState.Success(it) }
+            .flowOn(Dispatchers.IO)
+            .catch { emit(PageState.Error(it)) }
+
+    private var downloadListWrite: Job? = null
+
+    /** 只维护本地清单。已导出的条目经用户确认后移回待导出。 */
+    internal fun toggleDownloadListItem(videoCode: String, version: String?, item: DownloadListItem?) {
+        val video = hanimeVideoFlow.value ?: return
+        if (currentVideoCode != videoCode || video.currentVersionKey != version) return
+        if (downloadListWrite?.isActive == true) return
+        downloadListWrite = viewModelScope.launch(Dispatchers.IO) {
+            try {
+                when {
+                    item == null -> {
+                        DownloadListStore.add(videoCode, video)
+                        _effects.emitSuccess(R.string.download_list_action_added_hint)
+                    }
+                    item.exportedAt != null -> {
+                        DownloadListStore.requeue(listOf(item))
+                        _effects.emitSuccess(R.string.download_list_action_requeued)
+                    }
+                    else -> {
+                        DownloadListStore.remove(listOf(item))
+                        _effects.emitSuccess(R.string.download_list_action_removed)
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _effects.emitFailure(R.string.download_list_action_failed)
+            }
+        }
+    }
 
     fun subscribeArtist(
         userId: String,

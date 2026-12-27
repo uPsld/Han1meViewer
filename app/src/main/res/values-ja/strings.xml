@@ -135,6 +135,7 @@
     <string name="content_library_watch_later_desc">後で見る</string>
     <string name="content_library_playlist_desc">カスタムプレイリスト</string>
     <string name="content_library_history_desc">視聴履歴</string>
+    <string name="content_library_download_list_desc">動画をリストに追加してパソコンに書き出す</string>
     <string name="content_library_download_desc">オフライン保存</string>
     <string name="content_library_pane_subtitle">お気に入り、履歴、オフラインコンテンツ</string>
     <string name="watch_later">後で見る</string>
