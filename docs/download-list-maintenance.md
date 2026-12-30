@@ -1,20 +1,20 @@
 # 下载清单的跨版本维护
 
-[手机使用方法和 JSON 示例](download-list.md) · [功能的完整代码差异](https://github.com/uPsld/Han1meViewer/compare/cecd57e8c7b08a601747ba5308071a8f1d0ec5ca...851fe520e28e45a0ab033bba0081870d345001c6)
+[手机使用方法和 JSON 示例](download-list.md) · [1.7.6 清单版代码差异](https://github.com/uPsld/Han1meViewer/compare/72360031242785e2c0e7539911d35c665748f984...74ed2117822ba15823274b953abf71903afede32)
 
 本功能在 Android 客户端内实现。用户在详情页选片，手机记录待导出和已导出两种状态。电脑接收片名、详情页链接和网页编号。手机不向电脑同步播放进度、下载结果或登录信息。
 
 ## 下一次跟进上游
 
 - **继续维护这个 fork** 时，优先把新版上游合入已有功能分支，在临时分支解决冲突并验证。已有清单代码的分支无需重复打补丁。
-- **从干净的新版本重新移植** 时，基线为 `cecd57e`，三字段实现为 `851fe52`。最后一次提交只调整了导出格式和验证流程。移植要取两点间的完整差异。
+- **从干净的新版本重新移植** 时，基线为上游 1.7.6 正式版 `7236003`，清单版为 `74ed211`。移植要取两点间的完整差异，包含应用、测试、构建配置与工作流。
 - **先检查存储兼容性**。核对新版的 `MiscellanyDatabase` 版本、站点映射和备份格式，再检查详情页、导航和 Compose 回调。上游若已改名，按下面的职责和函数名定位新位置。
 
 在干净的目标版本检出目录中，可用以下命令生成并预检补丁。已有 `download-list.patch` 时可直接从 `git apply --check` 开始。请在独立工作分支操作。
 
 ```bash
 git fetch https://github.com/uPsld/Han1meViewer.git feature/download-list
-git diff --binary --full-index cecd57e8c7b08a601747ba5308071a8f1d0ec5ca 851fe520e28e45a0ab033bba0081870d345001c6 -- app .github/workflows/download-list.yml > download-list.patch
+git diff --binary --full-index 72360031242785e2c0e7539911d35c665748f984 74ed2117822ba15823274b953abf71903afede32 -- app buildSrc .github/workflows/download-list.yml .gitignore > download-list.patch
 git apply --check download-list.patch
 ```
 
@@ -72,6 +72,21 @@ git apply --check download-list.patch
 - 输出流成功关闭后，事务才按原始选择回写 `exportedAt`。更新与删除同时匹配原有 `addedAt` 和旧的 `exportedAt`，防止旧操作影响删除后重加的记录。取消选择、打开失败、写入失败或关闭失败均不标记。文件与数据库无法共同提交，文件写完但数据库更新失败时应允许重导。
 - 电脑端可按 `videoId/文件名.视频扩展名` 与 `videoId/文件名.nfo` 同目录保存。落盘前处理 Windows 路径字符、保留名和重名。若需要额外资料，由电脑端在下载时获取并本地保存。精简文件不能区分同一详情页的不同版本。
 
+## 固定签名
+
+清单版由 `HA1_VERSION_SOURCE=list` 选中。沿用 debug 构建任务，关闭调试，使用独立包名 `com.yenaly.han1meviewer.list` 和 `src/list/res` 的启动器名称。版本名形如 `1.7.6-list+5`，版本号取工作流的 `GITHUB_RUN_NUMBER`。同一运行重试不增加版本号。迁移工作流或仓库时需要延续版本号，以免回退。普通调试包和上游正式包保持原配置。清单版跳过上游安装提示，手动检查更新会打开本 fork 的构建记录。
+
+1. 在仓库的 [Settings → Secrets and variables → Actions](https://github.com/uPsld/Han1meViewer/settings/secrets/actions) 中，用 **New repository secret** 分别保存下表两项。只粘贴文件内容，勿把私钥、密码或备份文件放入 Git、工作流代码、日志、聊天或构建产物。
+
+   | Secret 名称 | 内容 |
+   | --- | --- |
+   | `LIST_KEYSTORE_BASE64` | 清单版专用 PKCS#12 密钥库的 Base64 全文，别名 `download-list` |
+   | `LIST_KEYSTORE_PASSWORD` | 该密钥库和私钥的密码 |
+
+2. 维护者应另行安全备份两项内容。GitHub 无法回显已存的 Secret。旧的临时调试签名不能代替这把密钥。丢失后新密钥签出的 APK 无法直接覆盖现有安装。只允许可信人员修改 Actions 和推送代码。
+3. 日常更新推送至 `feature/download-list`。首次添加密钥后如需立即生成安装包，打开最新运行，选择 **Re-run all jobs**。独立签名任务只下载本轮已测试的构建输入，不检出代码。缺少两项时只保留待签名输入，缺少其中一项、密码错误或指纹不符都无法发布安装包。
+4. 仅安装 `Han1meViewer-list-数字-signed.apk`。使用 Android SDK 的 `apksigner verify --verbose --print-certs 文件名.apk` 验证。清单版公开证书 SHA-256 为 `f48a88e9074da224952fc784c81a069a8f8e19996aa2fea5e5027f96573588bc`。证书指纹应保持不变，每次构建的 APK 文件校验值可变化。
+
 ## 发布前验证
 
 [GitHub Actions 工作流](../.github/workflows/download-list.yml) 使用 JDK 21。默认监听 `feature/download-list` 的代码推送，纯 Markdown 改动会跳过构建。迁移到其他分支时同步修改触发条件。APK 上传与模拟器测试是独立步骤，确认两项各自的结果。
@@ -79,7 +94,7 @@ git apply --check download-list.patch
 | 检查 | 预期结果 |
 | --- | --- |
 | `DownloadListTest` | 校验三个字段的精确集合、前导零、Unicode、旧记录、跨站点、去重顺序、写入及关闭异常。 |
-| `DownloadListDeviceTest` | 旧库升级后能读取原关键帧。取消保存不改状态，系统内容 URI 可写，重导与移回有效。 |
+| `DownloadListDeviceTest` | 旧库升级后能读取原关键帧。用合成的旧版完整备份检查待导出、已导出和版本键。取消保存不改状态，系统内容 URI 可写，重导与移回有效。 |
 | `DownloadListScreenTest` | 从已导出页点回保存的版本，勾选移回待导出，再次看到对应条目。 |
 | 手动回归 | 两个入口均能打开。检查切站、搜索后部分导出、分享、重启持久化、旧备份恢复，以及同签名覆盖安装后的两类状态。 |
 
@@ -90,4 +105,4 @@ bash gradlew :app:testDebugUnitTest :app:assembleDebug
 bash gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.package=com.yenaly.han1meviewer.logic.downloadlist
 ```
 
-每次 Actions 生成的调试签名可能不同。换装前从「设置 → 数据 → 导出数据备份」保存到应用目录外。完整备份含敏感信息，请勿上传到仓库。手机的清单导出文件仅用于传递下载任务，无法还原手机上的状态。
+以上两条命令默认验证普通调试包。复现清单版还需按工作流设置 Firebase 占位包名、`HA1_VERSION_SOURCE` 和 `GITHUB_RUN_NUMBER`。签名前的临时 APK 只用于测试。旧版迁移与覆盖安装见[首次安装说明](download-list.md#第一次安装hani-清单)。
