@@ -65,6 +65,8 @@ object HUpdater {
      * @throws HUpdaterException.VersionCheck 无法从 GitHub 获取版本信息时
      */
     suspend fun checkForUpdate(forceCheck: Boolean = false): Latest? {
+        // Official builds use a different package and cannot update the list installation.
+        if (BuildConfig.VERSION_SOURCE == "list") return null
         if (!forceCheck && !Preferences.isUpdateDialogVisible) return null
         val channel = currentChannel()
         Log.d(TAG, "开始检查更新，渠道：${channel.logName}")

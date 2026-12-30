@@ -3,8 +3,10 @@ package com.yenaly.han1meviewer.logic.downloadlist
 import android.content.Context
 import androidx.core.content.FileProvider
 import androidx.room.Room
+import androidx.room.withTransaction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.yenaly.han1meviewer.logic.BackupManager
 import com.yenaly.han1meviewer.logic.dao.MiscellanyDatabase
 import com.yenaly.han1meviewer.logic.model.HanimeVideo
 import com.yenaly.han1meviewer.ui.downloadlist.DownloadListViewModel
@@ -68,6 +70,39 @@ class DownloadListDeviceTest {
             context.deleteDatabase(name)
         }
         Unit
+    }
+
+    @Test
+    fun previousDebugBackupRestoresPendingAndExportedItems() = runBlocking {
+        val db = MiscellanyDatabase.instance
+        val file = File.createTempFile("old-backup", ".json", context.cacheDir)
+        val uri = FileProvider.getUriForFile(context, context.packageName + ".fileProvider", file)
+        val rollback = IllegalStateException("Roll back test rows")
+        try {
+            file.writeText(
+                """{"version":2,"appVersionCode":1,"appVersionName":"debug+1","downloadList":[
+                    {"videoId":"007","version":"main","versionLabel":null,"title":"A","chineseTitle":null,
+                     "sourceUrl":"https://hanime1.me/watch?v=007","coverUrl":"","author":null,
+                     "description":null,"tags":[],"uploadDate":null,"addedAt":"2026-01-01T01:00:00Z"},
+                    {"videoId":"008","version":"v1","versionLabel":"1","title":"B","chineseTitle":null,
+                     "sourceUrl":"https://hanime1.me/watch?v=008","coverUrl":"","author":null,
+                     "description":null,"tags":[],"uploadDate":null,"addedAt":"2026-01-01T01:00:00Z",
+                     "exportedAt":"2026-01-02T01:00:00Z"}]}"""
+            )
+            db.withTransaction<Unit> {
+                BackupManager.importFrom(context, uri)
+                val rows = db.downloadListDao.getAll().associateBy { it.videoId }
+                assertEquals(2, rows.size)
+                assertNull(rows.getValue("007").exportedAt)
+                assertEquals("v1", rows.getValue("008").version)
+                assertEquals("2026-01-02T01:00:00Z", rows.getValue("008").exportedAt)
+                throw rollback
+            }
+        } catch (error: IllegalStateException) {
+            if (error !== rollback) throw error
+        } finally {
+            file.delete()
+        }
     }
 
     @Test

@@ -45,6 +45,8 @@ Thumbs.db
 # 开发环境文件
 .env
 .secrets/
+*.p12
+LIST_KEYSTORE_*.txt
 
 # Kotlin 相关
 .kotlin/

@@ -178,6 +178,7 @@ fun SettingsCategoryRouteScreen(
     }
 
     val updateSummary = remember(versionState, context) {
+        if (BuildConfig.VERSION_SOURCE == "list") return@remember "GitHub Actions · Download list APK"
         // 注意：versionState 是委托属性，只能在这里取一次快照，无法智能转换
         when (val state = versionState) {
             is PageState.Error -> {
@@ -284,7 +285,9 @@ fun SettingsCategoryRouteScreen(
         onAutoHideBottomNavBarChange = viewModel::setAutoHideBottomNavBar,
         onCheckUpdate = {
             val currentVersion = versionState
-            if (currentVersion is PageState.Success && currentVersion.info != null) {
+            if (BuildConfig.VERSION_SOURCE == "list") {
+                context.browse("https://github.com/uPsld/Han1meViewer/actions?query=branch%3Afeature%2Fdownload-list")
+            } else if (currentVersion is PageState.Success && currentVersion.info != null) {
                 activity.appSession.showUpdateDialogIfAvailable()
             } else {
                 activity.appSession.getLatestVersion(forceShow = true)

@@ -17,6 +17,8 @@ jobs:
   debug:
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    env:
+      HA1_VERSION_SOURCE: list
     steps:
       - uses: actions/checkout@v7
         with:
@@ -28,19 +30,30 @@ jobs:
           cache: gradle
       - name: Use the repository's debug Firebase configuration
         # Firebase checks the 39-character key format on startup, even for a placeholder.
-        run: jq '.client[].api_key[].current_key |= .[:39]' .github/google-services.placeholder.json > app/google-services.json
-      - name: Run unit tests and assemble debug APK
+        run: |
+          jq '.client[].api_key[].current_key |= .[:39] |
+            (.client[].client_info.android_client_info.package_name | select(endswith(".debug"))) =
+              "com.yenaly.han1meviewer.list"' .github/google-services.placeholder.json > app/google-services.json
+      - name: Run unit tests and assemble list APK
         run: bash gradlew --stacktrace :app:testDebugUnitTest :app:assembleDebug
-      - name: Check APK signature and report checksum
+      - name: Check package and stage input for signing
         run: |
           apk=(app/build/outputs/apk/debug/*.apk)
-          "$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)" verify "${apk[0]}"
-          sha256sum "${apk[0]}" | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Upload debug APK
+          test "${#apk[@]}" -eq 1
+          signer="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)"
+          "$signer" verify "${apk[0]}"
+          "$(dirname "$signer")/aapt" dump badging "${apk[0]}" > "$RUNNER_TEMP/badging.txt"
+          grep -F "package: name='com.yenaly.han1meviewer.list' versionCode='$GITHUB_RUN_NUMBER'" "$RUNNER_TEMP/badging.txt"
+          grep -F "application-label:'HANi 清单'" "$RUNNER_TEMP/badging.txt"
+          if grep -q '^application-debuggable' "$RUNNER_TEMP/badging.txt"; then exit 1; fi
+          cp "${apk[0]}" list.apk.pending
+      - name: Upload signing input (not for installation)
         uses: actions/upload-artifact@v7
         with:
-          name: Han1meViewer-download-list-${{ github.run_number }}
-          path: app/build/outputs/apk/debug/*.apk
+          name: signing-input-${{ github.run_number }}
+          path: list.apk.pending
+          overwrite: true
+          retention-days: 7
           if-no-files-found: error
           compression-level: 0
       - name: Test list UI, Room upgrade and file export on Android 15
@@ -70,3 +83,55 @@ jobs:
               adb logcat -d -s AndroidRuntime:E TestRunner:E | tail -100
               exit 1
             }
+
+  sign:
+    needs: debug
+    if: github.ref == 'refs/heads/feature/download-list'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # No checkout, build scripts, Gradle cache or emulator on the signing runner.
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: signing-input-${{ github.run_number }}
+      - name: Sign and verify list APK
+        id: sign
+        shell: bash
+        env:
+          LIST_KEYSTORE_BASE64: ${{ secrets.LIST_KEYSTORE_BASE64 }}
+          LIST_KEYSTORE_PASSWORD: ${{ secrets.LIST_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$LIST_KEYSTORE_BASE64" && -z "$LIST_KEYSTORE_PASSWORD" ]]; then
+            echo "::warning::No list signing secrets. Only signing input is available. Do not install it."
+            echo "Signing pending. Configure both list secrets and re-run all jobs." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if [[ -z "$LIST_KEYSTORE_BASE64" || -z "$LIST_KEYSTORE_PASSWORD" ]]; then
+            echo "::error::Both list signing secrets are required."
+            exit 1
+          fi
+          umask 077
+          key="$(mktemp "$RUNNER_TEMP/list.XXXXXXXX")"
+          trap 'rm -f -- "$key"' EXIT
+          printf '%s' "$LIST_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$key"
+          unset LIST_KEYSTORE_BASE64
+          signer="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)"
+          apk="Han1meViewer-list-$GITHUB_RUN_NUMBER-signed.apk"
+          "$signer" sign --ks "$key" --ks-type PKCS12 --ks-key-alias download-list \
+            --ks-pass env:LIST_KEYSTORE_PASSWORD --v4-signing-enabled false --out "$apk" list.apk.pending
+          unset LIST_KEYSTORE_PASSWORD
+          "$signer" verify --verbose --print-certs "$apk" | tee "$RUNNER_TEMP/verify.txt"
+          expected=f48a88e9074da224952fc784c81a069a8f8e19996aa2fea5e5027f96573588bc
+          grep -F "certificate SHA-256 digest: $expected" "$RUNNER_TEMP/verify.txt"
+          sha256sum "$apk" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+      - name: Upload installable APK
+        if: steps.sign.outputs.signed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Han1meViewer-list-${{ github.run_number }}-signed
+          path: Han1meViewer-list-*-signed.apk
+          if-no-files-found: error
+          overwrite: true
+          compression-level: 0

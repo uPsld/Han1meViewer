@@ -17,6 +17,7 @@ object Config {
 
         const val DEBUG = "debug"
         const val RELEASE = "release"
+        const val LIST = "list"
 //        const val CI = "ci"
 
         /**
@@ -41,6 +42,13 @@ object Config {
                     versionName = "$DEBUG+$versionCode"
                 }
 
+                LIST -> {
+                    // One sequential version per download-list workflow run, including same-hour builds.
+                    versionCode = providers.environmentVariable("GITHUB_RUN_NUMBER").get().toInt()
+                    require(versionCode > 0)
+                    versionName = "${major}.${minor}.${patch}-$source+$versionCode"
+                }
+
                 else -> {
                     versionCode = LocalDateTime.now(Clock.systemUTC()).format(
                         DateTimeFormatter.ofPattern("yyMMddHH")
@@ -54,7 +62,7 @@ object Config {
         /**
          * 版本来源，用于区分不同的版本
          *
-         * @return ci 或 release 或 debug
+         * @return ci、release、list 或 debug
          */
 
         val Project.source: String

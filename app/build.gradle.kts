@@ -25,7 +25,9 @@ android {
     compileSdk = property("compile.sdk")?.toString()?.toIntOrNull()
     compileSdkMinor = property("compile.sdk.minor")?.toString()?.toIntOrNull()
 
-    val commitSha = if (isRelease) lastCommitSha else "b8eace8" // 方便调试
+    val isListBuild = source == Config.Version.LIST
+    if (isListBuild) sourceSets.getByName("debug").res.setSrcDirs(listOf("src/list/res"))
+    val commitSha = if (isRelease || isListBuild) lastCommitSha else "b8eace8" // 方便调试
 
     // 先 Github Secrets 再读取环境变量，若没有则读取本地文件
 
@@ -89,7 +91,8 @@ android {
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
             )
-            applicationIdSuffix = ".debug"
+            applicationIdSuffix = if (isListBuild) ".list" else ".debug"
+            if (isListBuild) isDebuggable = false
             manifestPlaceholders["appIcon"] = "@mipmap/ic_launcher_debug"
         }
     }
